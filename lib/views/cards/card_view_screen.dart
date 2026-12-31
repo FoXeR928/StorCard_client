@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../core/utils/dialogs.dart';
+import '../../data/local/app_database.dart';
 import '../../data/services/auth_service.dart';
 import '../../viewmodels/cards_viewmodel.dart';
 import '../widgets/card_code_view.dart';
@@ -41,7 +42,7 @@ class _CardViewScreenState extends State<CardViewScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final cards = context.watch<CardsViewModel>().cards;
+    final cards = context.select<CardsViewModel, List<Cards>>((vm) => vm.cards);
     if (cards.isEmpty)
       return const Scaffold(body: Center(child: Text('Нет карт')));
 
@@ -63,9 +64,9 @@ class _CardPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final vm = context.watch<CardsViewModel>();
-    final card = vm.cards.firstWhere((c) => c.id == cardId);
-    final isAdmin = context.watch<AuthService>().isAdmin;
+    final cards = context.select<CardsViewModel, List<Cards>>((vm) => vm.cards);
+    final card = cards.firstWhere((c) => c.id == cardId);
+    final isAdmin = context.select<AuthService, bool>((a) => a.isAdmin);
 
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,

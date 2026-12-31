@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/utils/date_format.dart';
 import '../../data/services/auth_service.dart';
 import '../../data/services/sync_service.dart';
 import '../settings/settings_screen.dart';
@@ -152,9 +153,7 @@ class _LastSyncLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.watch<SyncService>().lastSyncAt;
     if (t == null) return const SizedBox.shrink();
-    final text =
-        'Обновлено ${t.hour.toString().padLeft(2, '0')}:'
-        '${t.minute.toString().padLeft(2, '0')}';
+    final text = 'Обновлено ${formatTimeHm(t)}';
     return Padding(
       padding: const EdgeInsets.only(top: 8),
       child: Text(

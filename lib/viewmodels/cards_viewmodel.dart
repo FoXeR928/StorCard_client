@@ -34,6 +34,7 @@ class CardsViewModel extends ChangeNotifier {
 
   // --- Состояние ---
   List<Cards> _cards = [];
+  List<Cards> _visibleCards = const [];
   bool _loading = true;
   String? _error;
   String _query = '';
@@ -55,19 +56,26 @@ class CardsViewModel extends ChangeNotifier {
       _pendingLocalCardsCount > 0 &&
       _auth.username != _localCardsDialogShownFor;
 
-  /// Список карт с учетом поиска и сортировки.
-  List<Cards> get cards {
-    // 1. Фильтрация по поиску
-    var list = _query.isEmpty
-        ? List<Cards>.from(_cards)
-        : _cards.where((c) {
-            final q = _query.toLowerCase();
-            return c.name.toLowerCase().contains(q) ||
-                c.barcode.toLowerCase().contains(q) ||
-                (c.about?.toLowerCase().contains(q) ?? false);
-          }).toList();
+  /// Список карт с учётом поиска и сортировки.
+  ///
+  /// Кэшируется в [_visibleCards] и пересчитывается только при изменении
+  /// данных/поиска/сортировки — а не на каждую перерисовку виджета.
+  List<Cards> get cards => _visibleCards;
 
-    // 2. Сортировка
+  /// Пересчитывает отфильтрованный и отсортированный список в [_visibleCards].
+  void _recompute() {
+    final q = _query.toLowerCase();
+    final list = _query.isEmpty
+        ? List<Cards>.from(_cards)
+        : _cards
+              .where(
+                (c) =>
+                    c.name.toLowerCase().contains(q) ||
+                    c.barcode.toLowerCase().contains(q) ||
+                    (c.about?.toLowerCase().contains(q) ?? false),
+              )
+              .toList();
+
     switch (_sort) {
       case CardSort.favoriteFirst:
         list.sort((a, b) {
@@ -91,16 +99,18 @@ class CardsViewModel extends ChangeNotifier {
         list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
         break;
     }
-    return list;
+    _visibleCards = list;
   }
 
   void setQuery(String q) {
     _query = q;
+    _recompute();
     notifyListeners();
   }
 
   void setSort(CardSort sort) {
     _sort = sort;
+    _recompute();
     notifyListeners();
   }
 
@@ -128,6 +138,7 @@ class CardsViewModel extends ChangeNotifier {
             _cards = list;
             _loading = false;
             _error = null;
+            _recompute();
             notifyListeners();
           },
           onError: (e) {

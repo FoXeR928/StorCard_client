@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart';
 import '../../core/utils/barcode_utils.dart';
 import '../local/app_database.dart';
 import '../local/database_service.dart';
+import '../models/server_card.dart';
 import '../models/sync_result.dart';
 import '../remote/api_client.dart';
 import '../remote/card_api.dart';
@@ -112,27 +113,19 @@ class SyncService extends ChangeNotifier with WidgetsBindingObserver {
       final owner = _auth.username;
       if (!_auth.isLoggedIn || owner == null) return;
 
-      final dirty =
+      // Одна выборка вместо двух: есть ли хоть одна карта с локальными
+      // правками (isDirty) либо помеченная на удаление (pendingDelete).
+      final pending =
           await (_db.select(_db.cardsTable)
                 ..where(
                   (t) =>
                       t.ownerLogin.equals(owner) &
-                      t.isDirty.equals(true) &
-                      t.pendingDelete.equals(false),
+                      (t.isDirty.equals(true) | t.pendingDelete.equals(true)),
                 )
                 ..limit(1))
               .getSingleOrNull();
 
-      final del =
-          await (_db.select(_db.cardsTable)
-                ..where(
-                  (t) =>
-                      t.ownerLogin.equals(owner) & t.pendingDelete.equals(true),
-                )
-                ..limit(1))
-              .getSingleOrNull();
-
-      if (dirty == null && del == null) return;
+      if (pending == null) return;
       scheduleSync();
     });
   }
@@ -232,6 +225,7 @@ class SyncService extends ChangeNotifier with WidgetsBindingObserver {
     if (dirty.isEmpty) return 0;
 
     var count = 0;
+    List<ServerCard>? allCards;
     for (final card in dirty) {
       try {
         if (card.serverId == null) {
@@ -243,9 +237,12 @@ class SyncService extends ChangeNotifier with WidgetsBindingObserver {
           );
           String? newId = created?.id;
 
-          // Если сервер не вернул ID, ищем по штрихкоду
+          // Если сервер не вернул ID, ищем по штрихкоду.
+          // Список карт запрашиваем один раз и переиспользуем (батчинг),
+          // а не дёргаем полный getCards() для каждой карты.
           if (newId == null || newId.isEmpty) {
-            final all = await _api.getCards();
+            final all = allCards ?? await _api.getCards();
+            allCards = all;
             newId = all
                 .where((c) => c.barcode == card.barcode)
                 .map((c) => c.id)

@@ -47,5 +47,27 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(cardsTable, cardsTable.serverOwnerLogin);
       }
     },
+    beforeOpen: (_) async {
+      // Индексы создаются идемпотентно при каждом открытии БД, поэтому
+      // кодогенерация (build_runner) и поднятие schemaVersion не нужны.
+      await _ensureIndexes();
+    },
   );
+
+  /// Индексы под частые запросы синхронизации и поиска:
+  /// фильтр по владельцу, поиск по serverId и по штрихкоду.
+  Future<void> _ensureIndexes() async {
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_cards_owner_login '
+      'ON cards_table(owner_login)',
+    );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_cards_server_id '
+      'ON cards_table(server_id)',
+    );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_cards_barcode '
+      'ON cards_table(barcode)',
+    );
+  }
 }

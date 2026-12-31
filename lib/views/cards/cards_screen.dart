@@ -152,7 +152,9 @@ class _CardsScreenState extends State<CardsScreen> {
             const AccountButton(),
           ],
         ],
-        bottom: context.watch<SyncService>().state == SyncState.syncing
+        bottom:
+            context.select<SyncService, SyncState>((s) => s.state) ==
+                SyncState.syncing
             ? const PreferredSize(
                 preferredSize: Size.fromHeight(2),
                 child: LinearProgressIndicator(minHeight: 2),
@@ -198,7 +200,8 @@ class _Body extends StatelessWidget {
     if (vm.loading) return const Center(child: CircularProgressIndicator());
     if (vm.error != null) return Center(child: Text('Ошибка: ${vm.error}'));
 
-    if (vm.cards.isEmpty) {
+    final cards = vm.cards;
+    if (cards.isEmpty) {
       if (vm.query.isNotEmpty) return CardSearchEmptyState(query: vm.query);
       return const CardEmptyState();
     }
@@ -218,9 +221,9 @@ class _Body extends StatelessWidget {
           mainAxisSpacing: 12,
           childAspectRatio: 1.35,
         ),
-        itemCount: vm.cards.length,
+        itemCount: cards.length,
         itemBuilder: (_, i) {
-          final card = vm.cards[i];
+          final card = cards[i];
           return CardGridTile(
             card: card,
             onTap: () => Navigator.of(context).push(
@@ -297,7 +300,9 @@ class AccountButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final auth = context.watch<AuthService>();
+    final isLoggedIn = context.select<AuthService, bool>(
+      (a) => a.isLoggedIn,
+    );
     final state = context.select<SyncService, SyncState>((s) => s.state);
     final busy = state == SyncState.syncing;
 
@@ -309,16 +314,16 @@ class AccountButton extends StatelessWidget {
               child: CircularProgressIndicator(strokeWidth: 2),
             )
           : Icon(
-              auth.isLoggedIn
+              isLoggedIn
                   ? Icons.cloud_done_outlined
                   : Icons.cloud_off_outlined,
-              color: auth.isLoggedIn
+              color: isLoggedIn
                   ? Theme.of(context).colorScheme.primary
                   : null,
             ),
       tooltip: busy
           ? 'Синхронизация…'
-          : (auth.isLoggedIn ? 'Синхронизировано' : 'Автономный режим'),
+          : (isLoggedIn ? 'Синхронизировано' : 'Автономный режим'),
       onPressed: busy
           ? null
           : () => showModalBottomSheet<void>(

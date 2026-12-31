@@ -16,6 +16,7 @@ import 'data/services/image_service.dart';
 import 'data/services/recipient_directory.dart';
 import 'data/services/display_settings.dart';
 import 'data/services/secure_storage_service.dart';
+import 'data/services/theme_settings.dart';
 import 'data/services/sharing_service.dart';
 import 'data/services/sync_service.dart';
 import 'data/services/webdav_backup_service.dart';
@@ -58,6 +59,9 @@ Future<void> main() async {
   final displaySettings = DisplaySettings();
   await displaySettings.load();
 
+  final themeSettings = ThemeSettings();
+  await themeSettings.load();
+
   final secureStorage = SecureStorageService.instance;
 
   final repo = CardRepository(DatabaseService.instance);
@@ -77,6 +81,7 @@ Future<void> main() async {
         ChangeNotifierProvider.value(value: adminService),
         ChangeNotifierProvider.value(value: recipients),
         ChangeNotifierProvider.value(value: displaySettings),
+        ChangeNotifierProvider.value(value: themeSettings),
         ChangeNotifierProvider(
           create: (_) =>
               CardsViewModel(repo, auth, imageService, apiClient, syncService),

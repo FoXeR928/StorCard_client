@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/utils/date_format.dart';
 import '../../../data/services/admin_service.dart';
 import '../../../data/services/auth_service.dart';
 import '../../../data/services/sync_service.dart';
@@ -47,9 +48,7 @@ class SettingsSyncSection extends StatelessWidget {
   String _subtitle(DateTime? last) {
     if (!auth.isLoggedIn) return 'Войдите в аккаунт для синхронизации';
     if (last == null) return 'Ещё не синхронизировалось';
-    final hh = last.hour.toString().padLeft(2, '0');
-    final mm = last.minute.toString().padLeft(2, '0');
-    return 'Обновлено в $hh:$mm';
+    return 'Обновлено в ${formatTimeHm(last)}';
   }
 }
 

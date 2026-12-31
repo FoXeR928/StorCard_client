@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/utils/image_url.dart';
 import '../../data/services/auth_service.dart';
 
 class CardImage extends StatelessWidget {
@@ -13,16 +14,7 @@ class CardImage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final auth = context.read<AuthService>();
-
-    String url = raw;
-    if (!raw.startsWith('http')) {
-      final base = auth.serverUrl ?? '';
-      final cleanBase = base.endsWith('/')
-          ? base.substring(0, base.length - 1)
-          : base;
-      final cleanRaw = raw.startsWith('/') ? raw.substring(1) : raw;
-      url = '$cleanBase/$cleanRaw';
-    }
+    final url = resolveImageUrl(raw, auth.serverUrl);
 
     final token = auth.token;
     final headers = token != null ? {'Authorization': 'Bearer $token'} : null;
