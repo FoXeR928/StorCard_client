@@ -160,19 +160,17 @@ class _ThemeSubtitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final data = context.select<ThemeSettings, (ThemeMode, PaletteMode, String)>(
-      (t) => (t.brightnessMode, t.paletteMode, t.paletteId),
+    final data = context.select<ThemeSettings, (ThemeMode, String)>(
+      (t) => (t.themeMode, t.paletteId),
     );
-    final (mode, paletteMode, paletteId) = data;
+    final (mode, paletteId) = data;
 
     final brightness = switch (mode) {
       ThemeMode.system => 'Система',
       ThemeMode.light => 'Светлая',
       ThemeMode.dark => 'Тёмная',
     };
-    final palette = paletteMode == PaletteMode.system
-        ? 'Автоматически'
-        : AppPalettes.byId(paletteId).label;
+    final palette = AppPalettes.byId(paletteId).label;
     return Text('$brightness • $palette');
   }
 }
