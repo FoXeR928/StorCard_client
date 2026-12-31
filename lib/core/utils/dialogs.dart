@@ -45,41 +45,106 @@ Future<String?> promptDialog(
   TextInputType? keyboardType,
   String? Function(String?)? validator,
 }) {
-  final ctrl = TextEditingController(text: initial);
-  final formKey = GlobalKey<FormState>();
-
   return showDialog<String>(
     context: context,
-    builder: (dialogCtx) => AlertDialog(
-      title: Text(title),
+    builder: (_) => _PromptDialog(
+      title: title,
+      label: label,
+      hint: hint,
+      initial: initial,
+      confirmLabel: confirmLabel,
+      obscure: obscure,
+      maxLines: maxLines,
+      keyboardType: keyboardType,
+      validator: validator,
+    ),
+  );
+}
+
+/// Диалог ввода одной строки.
+///
+/// Контроллер принадлежит [State] и освобождается в [State.dispose], то есть
+/// уже после анимации закрытия диалога. Раньше контроллер уничтожался через
+/// `.whenComplete` сразу после закрытия, и если диалог успевал перестроиться
+/// (скрытие клавиатуры / смена темы), `TextFormField` обращался к уже
+/// освобождённому контроллеру и падал.
+class _PromptDialog extends StatefulWidget {
+  const _PromptDialog({
+    required this.title,
+    required this.confirmLabel,
+    this.label,
+    this.hint,
+    this.initial,
+    this.obscure = false,
+    this.maxLines = 1,
+    this.keyboardType,
+    this.validator,
+  });
+
+  final String title;
+  final String confirmLabel;
+  final String? label;
+  final String? hint;
+  final String? initial;
+  final bool obscure;
+  final int maxLines;
+  final TextInputType? keyboardType;
+  final String? Function(String?)? validator;
+
+  @override
+  State<_PromptDialog> createState() => _PromptDialogState();
+}
+
+class _PromptDialogState extends State<_PromptDialog> {
+  late final TextEditingController _ctrl;
+  final _formKey = GlobalKey<FormState>();
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = TextEditingController(text: widget.initial);
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    if (_formKey.currentState?.validate() ?? true) {
+      Navigator.pop(context, _ctrl.text.trim());
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(widget.title),
       content: Form(
-        key: formKey,
+        key: _formKey,
         child: TextFormField(
-          controller: ctrl,
-          obscureText: obscure,
+          controller: _ctrl,
+          obscureText: widget.obscure,
           autofocus: true,
-          keyboardType: keyboardType,
-          maxLines: maxLines,
-          decoration: InputDecoration(labelText: label, hintText: hint),
-          validator: validator,
+          keyboardType: widget.keyboardType,
+          maxLines: widget.maxLines,
+          decoration: InputDecoration(
+            labelText: widget.label,
+            hintText: widget.hint,
+          ),
+          validator: widget.validator,
         ),
       ),
       actions: [
         TextButton(
-          onPressed: () => Navigator.pop(dialogCtx),
+          onPressed: () => Navigator.pop(context),
           child: const Text('Отмена'),
         ),
-        TextButton(
-          onPressed: () {
-            if (formKey.currentState?.validate() ?? true) {
-              Navigator.pop(dialogCtx, ctrl.text.trim());
-            }
-          },
-          child: Text(confirmLabel),
-        ),
+        TextButton(onPressed: _submit, child: Text(widget.confirmLabel)),
       ],
-    ),
-  ).whenComplete(ctrl.dispose);
+    );
+  }
 }
 
 void showSnack(BuildContext context, String message, {bool error = false}) {

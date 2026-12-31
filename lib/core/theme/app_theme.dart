@@ -4,24 +4,22 @@ class AppTheme {
   static const _seed = Color(0xFF2E7D32);
   static const _radius = BorderRadius.all(Radius.circular(14));
 
-  /// Приоритет источников цвета:
-  /// 1. [dynamicScheme] — динамическая схема от системы (Material You);
-  /// 2. [seed] — seed-цвет выбранной фиксированной палитры;
-  /// 3. фирменный зелёный [._seed] — fallback.
-  static ThemeData light({ColorScheme? dynamicScheme, Color? seed}) => _build(
-    dynamicScheme ??
-        ColorScheme.fromSeed(
-          seedColor: seed ?? _seed,
-          brightness: Brightness.light,
-        ),
+  /// Строит светлую тему на основе [seed]-цвета выбранной палитры.
+  /// Если [seed] не передан — используется фирменный зелёный [_seed].
+  static ThemeData light({Color? seed}) => _build(
+    ColorScheme.fromSeed(
+      seedColor: seed ?? _seed,
+      brightness: Brightness.light,
+    ),
   );
 
-  static ThemeData dark({ColorScheme? dynamicScheme, Color? seed}) => _build(
-    dynamicScheme ??
-        ColorScheme.fromSeed(
-          seedColor: seed ?? _seed,
-          brightness: Brightness.dark,
-        ),
+  /// Строит тёмную тему на основе [seed]-цвета выбранной палитры.
+  /// Если [seed] не передан — используется фирменный зелёный [_seed].
+  static ThemeData dark({Color? seed}) => _build(
+    ColorScheme.fromSeed(
+      seedColor: seed ?? _seed,
+      brightness: Brightness.dark,
+    ),
   );
 
   static ThemeData _build(ColorScheme scheme) {
@@ -29,6 +27,22 @@ class AppTheme {
       useMaterial3: true,
       colorScheme: scheme,
       scaffoldBackgroundColor: scheme.surfaceContainerLowest,
+      // Фон перехода между экранами обязан совпадать с фоном Scaffold.
+      // По умолчанию Material 3 красит «подложку» перехода в scheme.surface,
+      // а тело — в surfaceContainerLowest, из-за чего при навигации в тёмной
+      // теме заметно «мигание» цвета.
+      pageTransitionsTheme: PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: FadeForwardsPageTransitionsBuilder(
+            backgroundColor: scheme.surfaceContainerLowest,
+          ),
+          TargetPlatform.iOS: const CupertinoPageTransitionsBuilder(),
+          TargetPlatform.macOS: const CupertinoPageTransitionsBuilder(),
+          TargetPlatform.linux: const ZoomPageTransitionsBuilder(),
+          TargetPlatform.windows: const ZoomPageTransitionsBuilder(),
+          TargetPlatform.fuchsia: const ZoomPageTransitionsBuilder(),
+        },
+      ),
       appBarTheme: AppBarTheme(
         backgroundColor: scheme.surface,
         foregroundColor: scheme.onSurface,
