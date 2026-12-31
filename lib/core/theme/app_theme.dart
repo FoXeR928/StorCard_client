@@ -34,6 +34,11 @@ class AppTheme {
         foregroundColor: scheme.onSurface,
         elevation: 0,
         scrolledUnderElevation: 2,
+        // Прозрачная тонировка поверхности: убирает «мигание» цвета AppBar
+        // в тёмной теме, когда содержимое уходит под панель — иначе Material 3
+        // накладывает primary-тонировку (surfaceTint) поверх фона, и цвет
+        // панели «моргает» при переключении между окнами/экранами.
+        surfaceTintColor: Colors.transparent,
         centerTitle: false,
         titleTextStyle: TextStyle(
           color: scheme.onSurface,
