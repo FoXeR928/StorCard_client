@@ -4,16 +4,24 @@ class AppTheme {
   static const _seed = Color(0xFF2E7D32);
   static const _radius = BorderRadius.all(Radius.circular(14));
 
-  /// Если передана динамическая схема от системы (Material You) —
-  /// используется она. Иначе — fallback на фирменный зелёный.
-  static ThemeData light([ColorScheme? dynamicScheme]) => _build(
+  /// Приоритет источников цвета:
+  /// 1. [dynamicScheme] — динамическая схема от системы (Material You);
+  /// 2. [seed] — seed-цвет выбранной фиксированной палитры;
+  /// 3. фирменный зелёный [._seed] — fallback.
+  static ThemeData light({ColorScheme? dynamicScheme, Color? seed}) => _build(
     dynamicScheme ??
-        ColorScheme.fromSeed(seedColor: _seed, brightness: Brightness.light),
+        ColorScheme.fromSeed(
+          seedColor: seed ?? _seed,
+          brightness: Brightness.light,
+        ),
   );
 
-  static ThemeData dark([ColorScheme? dynamicScheme]) => _build(
+  static ThemeData dark({ColorScheme? dynamicScheme, Color? seed}) => _build(
     dynamicScheme ??
-        ColorScheme.fromSeed(seedColor: _seed, brightness: Brightness.dark),
+        ColorScheme.fromSeed(
+          seedColor: seed ?? _seed,
+          brightness: Brightness.dark,
+        ),
   );
 
   static ThemeData _build(ColorScheme scheme) {

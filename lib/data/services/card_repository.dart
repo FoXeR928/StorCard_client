@@ -12,22 +12,20 @@ class CardRepository {
 
   /// Стрим карт, принадлежащих конкретному юзеру.
   /// Если ownerLogin == null, отдаёт локальные карты (офлайн-режим).
-  Stream<List<Cards>> watchVisibleCards(String? ownerLogin) {
-    final q = _db.select(_db.cardsTable)
-      ..where((t) => t.pendingDelete.equals(false));
-
-    if (ownerLogin == null) {
-      q.where((t) => t.ownerLogin.isNull());
-    } else {
-      q.where((t) => t.ownerLogin.equals(ownerLogin));
-    }
-    q.orderBy([(t) => OrderingTerm.asc(t.name)]);
-    return q.watch();
-  }
+  Stream<List<Cards>> watchVisibleCards(String? ownerLogin) =>
+      _visibleCardsQuery(ownerLogin).watch();
 
   /// Разовый снимок карт пользователя (без подписки на поток).
   /// Используется при формировании резервной копии.
-  Future<List<Cards>> getVisibleCards(String? ownerLogin) {
+  Future<List<Cards>> getVisibleCards(String? ownerLogin) =>
+      _visibleCardsQuery(ownerLogin).get();
+
+  /// Общий конструктор выборки видимых карт (не удалённых, по владельцу),
+  /// отсортированных по имени. Единый источник для [watchVisibleCards]
+  /// и [getVisibleCards].
+  SimpleSelectStatement<$CardsTableTable, Cards> _visibleCardsQuery(
+    String? ownerLogin,
+  ) {
     final q = _db.select(_db.cardsTable)
       ..where((t) => t.pendingDelete.equals(false));
 
@@ -37,7 +35,7 @@ class CardRepository {
       q.where((t) => t.ownerLogin.equals(ownerLogin));
     }
     q.orderBy([(t) => OrderingTerm.asc(t.name)]);
-    return q.get();
+    return q;
   }
 
   Future<Cards?> getById(int id) => (_db.select(

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/utils/date_format.dart';
 import '../../../core/utils/dialogs.dart';
 import '../../../core/widgets/error_banner.dart';
 import '../../../core/widgets/section_header.dart';
@@ -287,25 +288,16 @@ class _WebDavBackupPageState extends State<WebDavBackupPage> {
   String _lastBackupText(WebDavBackupService service) {
     final last = service.config?.lastBackupAt;
     if (last == null) return 'Бэкапов ещё не было';
-    return 'Последний бэкап: ${_formatDateTime(last)}';
+    return 'Последний бэкап: ${formatDateTimeDdMmYyyyHm(last)}';
   }
 
   String _fileSubtitle(WebDavFileInfo file) {
     final parts = <String>[];
     final date = file.lastModified;
-    if (date != null) parts.add(_formatDateTime(date));
+    if (date != null) parts.add(formatDateTimeDdMmYyyyHm(date));
     final size = file.size;
     if (size != null) parts.add(_formatSize(size));
     return parts.isEmpty ? 'Резервная копия' : parts.join(' • ');
-  }
-
-  String _formatDateTime(DateTime value) {
-    final local = value.toLocal();
-    final dd = local.day.toString().padLeft(2, '0');
-    final mm = local.month.toString().padLeft(2, '0');
-    final hh = local.hour.toString().padLeft(2, '0');
-    final mi = local.minute.toString().padLeft(2, '0');
-    return '$dd.$mm.${local.year} $hh:$mi';
   }
 
   String _formatSize(int bytes) {
