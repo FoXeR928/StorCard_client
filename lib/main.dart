@@ -15,8 +15,10 @@ import 'data/services/auth_service.dart';
 import 'data/services/image_service.dart';
 import 'data/services/recipient_directory.dart';
 import 'data/services/display_settings.dart';
+import 'data/services/secure_storage_service.dart';
 import 'data/services/sharing_service.dart';
 import 'data/services/sync_service.dart';
+import 'data/services/webdav_backup_service.dart';
 import 'viewmodels/cards_viewmodel.dart';
 import 'viewmodels/login_viewmodel.dart';
 
@@ -56,7 +58,15 @@ Future<void> main() async {
   final displaySettings = DisplaySettings();
   await displaySettings.load();
 
+  final secureStorage = SecureStorageService.instance;
+
   final repo = CardRepository(DatabaseService.instance);
+  final webDavBackupService = WebDavBackupService(
+    storage: secureStorage,
+    repository: repo,
+    auth: auth,
+  );
+  await webDavBackupService.loadConfig();
   await syncService.start();
 
   runApp(
@@ -74,6 +84,8 @@ Future<void> main() async {
         Provider<ApiClient>.value(value: apiClient),
         Provider<SharingService>.value(value: sharingService),
         Provider<ImageService>.value(value: imageService),
+        Provider<SecureStorageService>.value(value: secureStorage),
+        ChangeNotifierProvider.value(value: webDavBackupService),
 
         ChangeNotifierProvider(
           create: (_) => LoginViewModel(auth: auth, admin: adminService),

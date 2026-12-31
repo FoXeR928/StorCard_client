@@ -1,0 +1,23 @@
+# Сборка и кэш
+build/
+.dart_tool/
+.idea/
+.vscode/
+
+# Нативные платформы (если не правим их напрямую)
+android/
+ios/
+linux/
+macos/
+windows/
+web/
+
+# Сгенерированные файлы (Drift, Freezed, JsonSerializable)
+*.g.dart
+*.freezed.dart
+*.mocks.dart
+
+# Ассеты и тесты (подключать только по явному запросу)
+assets/
+test/
+pubspec.lock

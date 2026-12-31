@@ -7,9 +7,15 @@ import 'package:encrypt/encrypt.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../local/app_database.dart';
+import '../models/backup_card_dto.dart';
+
 class BackupService {
   BackupService._();
   static final BackupService instance = BackupService._();
+
+  /// Версия формата снапшота карт (WebDAV / локальный бэкап).
+  static const int cardsBackupVersion = 2;
 
   /// Шифрует строку в байты.
   /// Формат файла: [16 байт IV] + [Зашифрованный текст]
@@ -43,6 +49,64 @@ class BackupService {
       return encrypter.decrypt(encrypted, iv: iv);
     } catch (e) {
       return null; // Неверный пароль или битый файл
+    }
+  }
+
+  /// Создаёт зашифрованный снапшот карт (без файловой системы и Share).
+  Uint8List createBackupPayload({
+    required List<Cards> cards,
+    required String password,
+  }) {
+    final data = <String, dynamic>{
+      'version': cardsBackupVersion,
+      'exported_at': DateTime.now().toIso8601String(),
+      'cards': cards
+          .map(
+            (c) => <String, dynamic>{
+              'name': c.name,
+              'barcode': c.barcode,
+              'about': c.about,
+              'codeType': c.codeType,
+              'image': c.image,
+              'isFavorite': c.isFavorite,
+            },
+          )
+          .toList(),
+    };
+    return encryptToBytes(jsonEncode(data), password);
+  }
+
+  /// Расшифровывает и валидирует снапшот карт.
+  ///
+  /// Возвращает `null`, если пароль неверный, файл повреждён или формат
+  /// не распознан. Пустой список — корректный снапшот без карт.
+  List<BackupCardDto>? parseBackupPayload({
+    required Uint8List bytes,
+    required String password,
+  }) {
+    final jsonString = decryptFromBytes(bytes, password);
+    if (jsonString == null) return null;
+
+    try {
+      final dynamic decoded = jsonDecode(jsonString);
+      final dynamic rawCards;
+      if (decoded is Map && decoded['cards'] is List) {
+        rawCards = decoded['cards'];
+      } else if (decoded is List) {
+        rawCards = decoded;
+      } else {
+        return null;
+      }
+
+      final cards = <BackupCardDto>[];
+      for (final item in rawCards as List) {
+        if (item is! Map) continue;
+        final dto = BackupCardDto.fromJson(Map<String, dynamic>.from(item));
+        if (dto.isValid) cards.add(dto);
+      }
+      return cards;
+    } catch (_) {
+      return null;
     }
   }
 

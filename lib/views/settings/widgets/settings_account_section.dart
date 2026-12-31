@@ -21,7 +21,9 @@ class SettingsAccountSection extends StatelessWidget {
         trailing: FilledButton.tonal(
           onPressed: () async {
             await context.read<AuthService>().requireLogin();
-            if (context.mounted) Navigator.pop(context);
+            if (context.mounted) {
+              Navigator.of(context).popUntil((route) => route.isFirst);
+            }
           },
           child: const Text('Войти'),
         ),
@@ -219,7 +221,9 @@ class _ChangeServerTile extends StatelessWidget {
     if (!context.mounted) return;
     showSnack(context, 'Адрес сохранён. Войдите заново.');
     await context.read<AuthService>().logout();
-    if (context.mounted) Navigator.pop(context);
+    if (context.mounted) {
+      Navigator.of(context).popUntil((route) => route.isFirst);
+    }
   }
 }
 

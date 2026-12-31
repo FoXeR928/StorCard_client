@@ -2,6 +2,8 @@ import 'package:drift/drift.dart';
 
 import '../local/app_database.dart';
 import '../local/database_service.dart';
+import '../models/backup_card_dto.dart';
+import '../models/backup_import_result.dart';
 
 class CardRepository {
   CardRepository(this._service);
@@ -21,6 +23,21 @@ class CardRepository {
     }
     q.orderBy([(t) => OrderingTerm.asc(t.name)]);
     return q.watch();
+  }
+
+  /// Разовый снимок карт пользователя (без подписки на поток).
+  /// Используется при формировании резервной копии.
+  Future<List<Cards>> getVisibleCards(String? ownerLogin) {
+    final q = _db.select(_db.cardsTable)
+      ..where((t) => t.pendingDelete.equals(false));
+
+    if (ownerLogin == null) {
+      q.where((t) => t.ownerLogin.isNull());
+    } else {
+      q.where((t) => t.ownerLogin.equals(ownerLogin));
+    }
+    q.orderBy([(t) => OrderingTerm.asc(t.name)]);
+    return q.get();
   }
 
   Future<Cards?> getById(int id) => (_db.select(
@@ -106,6 +123,112 @@ class CardRepository {
             updatedAt: Value(DateTime.now()),
           ),
         );
+  }
+
+  /// Импортирует карты из резервного снапшота с безопасным слиянием:
+  /// - дедупликация по штрихкоду (внешние ID не используются);
+  /// - карты с локальными несинхронизированными правками не затираются;
+  /// - удалённые (`pendingDelete`) карты восстанавливаются.
+  Future<BackupImportResult> importCardsFromBackup(
+    List<BackupCardDto> cards, {
+    String? ownerLogin,
+  }) async {
+    var inserted = 0;
+    var updated = 0;
+    var skipped = 0;
+
+    for (final dto in cards) {
+      if (!dto.isValid) {
+        skipped++;
+        continue;
+      }
+
+      final name = dto.name.trim().isEmpty ? 'Без названия' : dto.name.trim();
+      final barcode = dto.barcode.trim();
+      final codeType = dto.codeType.trim().isEmpty
+          ? 'code128'
+          : dto.codeType.trim();
+
+      final existing = await _findCardForBackupImport(
+        barcode: barcode,
+        name: name,
+        ownerLogin: ownerLogin,
+      );
+
+      if (existing == null) {
+        await _db
+            .into(_db.cardsTable)
+            .insert(
+              CardsTableCompanion.insert(
+                name: name,
+                barcode: barcode,
+                about: Value(dto.about),
+                image: Value(dto.image),
+                codeType: Value(codeType),
+                ownerLogin: Value(ownerLogin),
+                isFavorite: Value(dto.isFavorite),
+                isDirty: const Value(true),
+                pendingDelete: const Value(false),
+              ),
+            );
+        inserted++;
+        continue;
+      }
+
+      // Не затираем карту, у которой есть несохранённые локальные правки.
+      if (existing.isDirty && !existing.pendingDelete) {
+        skipped++;
+        continue;
+      }
+
+      await (_db.update(
+        _db.cardsTable,
+      )..where((t) => t.id.equals(existing.id))).write(
+        CardsTableCompanion(
+          name: Value(name),
+          barcode: Value(barcode),
+          about: Value(dto.about),
+          image: dto.image == null
+              ? const Value<String?>.absent()
+              : Value(dto.image),
+          codeType: Value(codeType),
+          isFavorite: Value(dto.isFavorite || existing.isFavorite),
+          isDirty: const Value(true),
+          pendingDelete: const Value(false),
+          updatedAt: Value(DateTime.now()),
+        ),
+      );
+      updated++;
+    }
+
+    return BackupImportResult(
+      inserted: inserted,
+      updated: updated,
+      skipped: skipped,
+    );
+  }
+
+  Future<Cards?> _findCardForBackupImport({
+    required String barcode,
+    required String name,
+    required String? ownerLogin,
+  }) {
+    final query = _db.select(_db.cardsTable);
+
+    if (ownerLogin == null) {
+      query.where((t) => t.ownerLogin.isNull());
+    } else {
+      query.where((t) => t.ownerLogin.equals(ownerLogin));
+    }
+
+    if (barcode.isNotEmpty) {
+      query.where((t) => t.barcode.equals(barcode));
+    } else {
+      query.where((t) => t.barcode.equals('') & t.name.equals(name));
+    }
+
+    query.limit(1);
+    return query.getSingleOrNull();
   }
 
   /// Переключает статус "Избранное".
