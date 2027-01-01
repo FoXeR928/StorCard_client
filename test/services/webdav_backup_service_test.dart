@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -483,6 +484,47 @@ void main() {
       expect(service.config!.lastBackupAt, isNotNull);
       final stored = await storage.loadWebDavConfig();
       expect(stored!.lastBackupAt, isNotNull);
+    });
+
+    test('backupNow: расшаренные чужие карты не попадают в бэкап', () async {
+      await repo.createCard(
+        name: 'Моя',
+        barcode: '111',
+        codeType: 'code128',
+        ownerLogin: 'user1',
+      );
+      // Карта, которой со мной поделились: локальный владелец — я, но
+      // реальный владелец на сервере — другой пользователь.
+      await db
+          .into(db.cardsTable)
+          .insert(
+            CardsTableCompanion.insert(
+              name: 'Чужая',
+              barcode: '222',
+              ownerLogin: const Value('user1'),
+              serverOwnerLogin: const Value('other'),
+              isDirty: const Value(false),
+              pendingDelete: const Value(false),
+            ),
+          );
+      await service.saveConfig(_config);
+      adapter.responder = (options, body) => _statusResponse(201);
+
+      final error = await service.backupNow(backupPassword: 'pass1234');
+
+      expect(error, isNull);
+      final putIndex = adapter.requests.indexWhere(
+        (r) => r.method.toUpperCase() == 'PUT',
+      );
+      expect(putIndex, isNot(-1));
+      final uploaded = Uint8List.fromList(adapter.requestBodies[putIndex]);
+      final parsed = BackupService.instance.parseBackupPayload(
+        bytes: uploaded,
+        password: 'pass1234',
+      );
+      expect(parsed, isNotNull);
+      expect(parsed!.length, 1);
+      expect(parsed.single.name, 'Моя');
     });
 
     test('backupNow: при 404 папка не создаётся и дата не меняется', () async {

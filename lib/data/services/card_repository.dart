@@ -38,6 +38,31 @@ class CardRepository {
     return q;
   }
 
+  /// Разовый снимок «собственных» карт для выгрузки (WebDAV-бэкап и локальный
+  /// экспорт в файл).
+  ///
+  /// В отличие от [getVisibleCards] исключает расшаренные чужие карты: берутся
+  /// только личные — локальные/offline (`serverOwnerLogin == null`) либо те,
+  /// где владелец на сервере совпадает с текущим аккаунтом. Не удалённые
+  /// (`pendingDelete == false`), отсортированы по имени.
+  Future<List<Cards>> getOwnCardsForBackup(String? ownerLogin) {
+    final q = _db.select(_db.cardsTable)
+      ..where((t) => t.pendingDelete.equals(false));
+
+    if (ownerLogin == null) {
+      q.where((t) => t.ownerLogin.isNull());
+    } else {
+      q.where(
+        (t) =>
+            t.ownerLogin.equals(ownerLogin) &
+            (t.serverOwnerLogin.isNull() |
+                t.serverOwnerLogin.equals(ownerLogin)),
+      );
+    }
+    q.orderBy([(t) => OrderingTerm.asc(t.name)]);
+    return q.get();
+  }
+
   Future<Cards?> getById(int id) => (_db.select(
     _db.cardsTable,
   )..where((t) => t.id.equals(id))).getSingleOrNull();

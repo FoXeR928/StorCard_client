@@ -176,7 +176,9 @@ class WebDavBackupService extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final cards = await _repository.getVisibleCards(_auth.username);
+      // Выгружаем только личные карты: расшаренные чужие не бэкапим, чтобы
+      // не размножать чужие данные и не конфликтовать при восстановлении.
+      final cards = await _repository.getOwnCardsForBackup(_auth.username);
       final payload = _backupService.createBackupPayload(
         cards: cards,
         password: backupPassword,

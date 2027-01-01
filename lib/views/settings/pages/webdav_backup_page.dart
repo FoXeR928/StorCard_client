@@ -216,7 +216,9 @@ class _WebDavBackupPageState extends State<WebDavBackupPage> {
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Text(
               'Копия шифруется паролем, который вы укажете. Без него '
-              'восстановить карты не получится.',
+              'восстановить карты не получится. В WebDAV сохраняются только '
+              'ваши личные карты: карты, которыми с вами поделились другие '
+              'пользователи, не выгружаются.',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: scheme.onSurfaceVariant,
               ),

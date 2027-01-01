@@ -112,6 +112,9 @@ class BackgroundSyncRunner {
     return BackgroundSyncOutcome.completed;
   }
 
+  /// Синхронизация с основным сервером StorCard (карты, роли, шаринг).
+  /// Полностью независима от WebDAV-бэкапа: другой протокол и хранилище
+  /// конфигурации.
   Future<void> _syncWithServer(AuthService auth) async {
     final apiClient = ApiClient(auth);
     final sync = SyncService(
@@ -126,6 +129,9 @@ class BackgroundSyncRunner {
     }
   }
 
+  /// Автономный WebDAV-бэкап (резервное копирование, без шаринга).
+  /// Отдельный от серверной синхронизации механизм: своя конфигурация в
+  /// защищённом хранилище и свой пароль шифрования.
   Future<bool> _autoBackupWebDav(AuthService auth) async {
     final storage = SecureStorageService.instance;
     final config = await storage.loadWebDavConfig();

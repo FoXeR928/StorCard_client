@@ -62,7 +62,7 @@ class SettingsDataSection extends StatelessWidget {
         ListTile(
           leading: const Icon(Icons.upload_file),
           title: const Text('Экспорт карт в файл'),
-          subtitle: const Text('Создать защищенный резервный файл'),
+          subtitle: const Text('Только личные карты, в защищённом файле'),
           onTap: () async {
             final pass = await promptDialog(
               context,

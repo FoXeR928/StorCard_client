@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:storcard_client/data/local/app_database.dart';
@@ -124,6 +125,114 @@ void main() {
 
       final visible = await repo.watchVisibleCards('u').first;
       expect(visible, isEmpty);
+    });
+  });
+
+  group('getOwnCardsForBackup', () {
+    Future<void> insertCard({
+      required String name,
+      required String barcode,
+      String? ownerLogin,
+      String? serverOwnerLogin,
+      bool pendingDelete = false,
+    }) async {
+      await db
+          .into(db.cardsTable)
+          .insert(
+            CardsTableCompanion.insert(
+              name: name,
+              barcode: barcode,
+              ownerLogin: Value(ownerLogin),
+              serverOwnerLogin: Value(serverOwnerLogin),
+              isDirty: const Value(false),
+              pendingDelete: Value(pendingDelete),
+            ),
+          );
+    }
+
+    test('включает offline-карты (ownerLogin=null)', () async {
+      await insertCard(name: 'Offline', barcode: '1');
+
+      final cards = await repo.getOwnCardsForBackup('user1');
+      expect(cards.map((c) => c.name), ['Offline']);
+    });
+
+    test('включает свои карты с серверной привязкой', () async {
+      await insertCard(
+        name: 'Mine',
+        barcode: '1',
+        ownerLogin: 'user1',
+        serverOwnerLogin: 'user1',
+      );
+
+      final cards = await repo.getOwnCardsForBackup('user1');
+      expect(cards.map((c) => c.name), ['Mine']);
+    });
+
+    test('включает локальную карту без серверной привязки', () async {
+      await insertCard(name: 'Local', barcode: '1', ownerLogin: 'user1');
+
+      final cards = await repo.getOwnCardsForBackup('user1');
+      expect(cards.map((c) => c.name), ['Local']);
+    });
+
+    test('исключает расшаренные чужие карты', () async {
+      await insertCard(
+        name: 'Shared',
+        barcode: '1',
+        ownerLogin: 'user1',
+        serverOwnerLogin: 'other',
+      );
+      await insertCard(
+        name: 'Mine',
+        barcode: '2',
+        ownerLogin: 'user1',
+        serverOwnerLogin: 'user1',
+      );
+
+      final cards = await repo.getOwnCardsForBackup('user1');
+      expect(cards.map((c) => c.name), ['Mine']);
+    });
+
+    test('исключает pendingDelete карты', () async {
+      await insertCard(
+        name: 'Mine',
+        barcode: '1',
+        ownerLogin: 'user1',
+        serverOwnerLogin: 'user1',
+      );
+      await insertCard(
+        name: 'Gone',
+        barcode: '2',
+        ownerLogin: 'user1',
+        serverOwnerLogin: 'user1',
+        pendingDelete: true,
+      );
+
+      final cards = await repo.getOwnCardsForBackup('user1');
+      expect(cards.map((c) => c.name), ['Mine']);
+    });
+
+    test('ownerLogin=null → только offline-карты', () async {
+      await insertCard(name: 'Offline', barcode: '1');
+      await insertCard(
+        name: 'Mine',
+        barcode: '2',
+        ownerLogin: 'user1',
+        serverOwnerLogin: 'user1',
+      );
+
+      final cards = await repo.getOwnCardsForBackup(null);
+      expect(cards.map((c) => c.name), ['Offline']);
+    });
+
+    test('сортирует по имени', () async {
+      await insertCard(name: 'C', barcode: '3', ownerLogin: 'u');
+      await insertCard(name: 'A', barcode: '1', ownerLogin: 'u');
+      await insertCard(name: 'B', barcode: '2', ownerLogin: 'u');
+
+      final cards = await repo.getOwnCardsForBackup('u');
+      expect(cards.map((c) => c.name), ['A', 'B', 'C']);
     });
   });
 

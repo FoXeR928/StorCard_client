@@ -250,12 +250,16 @@ class CardsViewModel extends ChangeNotifier {
   // --- Экспорт / Импорт ---
 
   /// Экспорт карт в зашифрованный файл.
+  ///
+  /// В файл попадают только личные карты ([CardRepository.getOwnCardsForBackup]):
+  /// расшаренные чужие карты не выгружаются.
   Future<String?> exportToFile(String password) async {
     try {
+      final cards = await _repo.getOwnCardsForBackup(_auth.username);
       final data = {
         'version': 1,
         'exported_at': DateTime.now().toIso8601String(),
-        'cards': _cards
+        'cards': cards
             .map(
               (c) => {
                 'name': c.name,

@@ -24,6 +24,18 @@ class ServerSyncPage extends StatelessWidget {
         children: [
           const SectionHeader('Аккаунт'),
           SettingsAccountSection(auth: auth),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+            child: Text(
+              'Сервер поддерживает совместный доступ: картами можно делиться '
+              'с ролями просмотр/редактирование и передавать владение. '
+              'Чужие карты, которыми поделились с вами, не попадают в ваши '
+              'бэкапы и экспорт.',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
           const SectionHeader('Синхронизация'),
           SettingsSyncSection(sync: sync, auth: auth),
           const SectionHeader('Фоновая работа'),

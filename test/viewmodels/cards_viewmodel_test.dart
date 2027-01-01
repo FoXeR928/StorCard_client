@@ -172,6 +172,16 @@ void main() {
     ).called(1);
   });
 
+  test('exportToFile берёт только личные карты (getOwnCardsForBackup)',
+      () async {
+    when(() => mockRepo.getOwnCardsForBackup(any()))
+        .thenAnswer((_) async => <Cards>[]);
+
+    await viewModel.exportToFile('pass1234');
+
+    verify(() => mockRepo.getOwnCardsForBackup('test_user')).called(1);
+  });
+
   test('assignLocalCardsToCurrentUser очищает счетчик', () async {
     when(() => mockRepo.assignLocalCardsTo('test_user'))
         .thenAnswer((_) async => 5);
