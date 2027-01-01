@@ -67,6 +67,13 @@ class SecureStorageService {
   /// Ключ, под которым хранится конфигурация WebDAV (включая пароль).
   static const String webDavConfigKey = 'storcard.webdav.config';
 
+  /// Ключ, под которым хранится пароль шифрования резервных копий.
+  ///
+  /// Нужен для автоматического (фонового) резервного копирования: без
+  /// сохранённого пароля воркер не может зашифровать снапшот.
+  static const String webDavBackupPasswordKey =
+      'storcard.webdav.backup_password';
+
   final SecureStorageBackend _backend;
 
   Future<void> saveWebDavConfig(WebDavConfig config) async {
@@ -95,6 +102,24 @@ class SecureStorageService {
   }
 
   Future<void> deleteWebDavConfig() => _backend.delete(webDavConfigKey);
+
+  /// Сохраняет пароль шифрования резервных копий (для авто-бэкапа).
+  Future<void> saveWebDavBackupPassword(String password) =>
+      _backend.write(webDavBackupPasswordKey, password);
+
+  /// Читает сохранённый пароль шифрования резервных копий.
+  Future<String?> loadWebDavBackupPassword() async {
+    try {
+      return await _backend.read(webDavBackupPasswordKey);
+    } catch (_) {
+      // Платформенное хранилище может быть недоступно — не роняем приложение.
+      return null;
+    }
+  }
+
+  /// Удаляет сохранённый пароль шифрования резервных копий.
+  Future<void> deleteWebDavBackupPassword() =>
+      _backend.delete(webDavBackupPasswordKey);
 
   Future<void> clear() => _backend.deleteAll();
 }

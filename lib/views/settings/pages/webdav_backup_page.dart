@@ -199,6 +199,19 @@ class _WebDavBackupPageState extends State<WebDavBackupPage> {
                 : const Icon(Icons.chevron_right),
             onTap: busy ? null : () => _backupNow(service),
           ),
+          SwitchListTile(
+            secondary: Icon(Icons.autorenew, color: scheme.primary),
+            title: const Text('Автоматическое резервное копирование'),
+            subtitle: Text(
+              (service.config?.autoBackupEnabled ?? false)
+                  ? 'Копия создаётся в фоне (не чаще раза в 12 часов)'
+                  : 'Нужна включённая фоновая синхронизация и пароль',
+            ),
+            value: service.config?.autoBackupEnabled ?? false,
+            onChanged: (busy || !service.isConfigured)
+                ? null
+                : (value) => _toggleAutoBackup(service, value),
+          ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Text(
@@ -393,6 +406,39 @@ class _WebDavBackupPageState extends State<WebDavBackupPage> {
     } else {
       showSnack(context, error, error: true);
     }
+  }
+
+  Future<void> _toggleAutoBackup(
+    WebDavBackupService service,
+    bool value,
+  ) async {
+    if (!value) {
+      await service.setAutoBackupEnabled(false);
+      await service.deleteBackupPassword();
+      if (!mounted) return;
+      showSnack(context, 'Автоматическое резервное копирование выключено');
+      return;
+    }
+
+    final password = await promptDialog(
+      context,
+      title: 'Пароль шифрования',
+      label: 'Пароль для автоматических копий',
+      obscure: true,
+      validator: (v) =>
+          (v == null || v.length < WebDavBackupService.minPasswordLength)
+          ? 'Минимум ${WebDavBackupService.minPasswordLength} символа'
+          : null,
+    );
+    if (password == null || password.isEmpty || !mounted) return;
+
+    await service.saveBackupPassword(password);
+    await service.setAutoBackupEnabled(true);
+    if (!mounted) return;
+    showSnack(
+      context,
+      'Авто-бэкап включён. Пароль сохранён в защищённом хранилище.',
+    );
   }
 
   Future<void> _restoreBackup(

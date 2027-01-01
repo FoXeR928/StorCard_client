@@ -34,6 +34,10 @@ class WebDavBackupService extends ChangeNotifier {
   /// Минимальная длина пароля шифрования резервной копии.
   static const int minPasswordLength = 4;
 
+  /// Минимальный интервал между автоматическими (фоновыми) резервными
+  /// копиями, чтобы не засорять папку на сервере.
+  static const Duration autoBackupMinInterval = Duration(hours: 12);
+
   static WebDavClient _defaultClientFactory(WebDavConfig config) =>
       WebDavClient(config: config);
 
@@ -199,6 +203,46 @@ class WebDavBackupService extends ChangeNotifier {
       notifyListeners();
     }
   }
+
+  /// Создаёт автоматическую (фоновую) резервную копию, если она «просрочена».
+  ///
+  /// Возвращает `true`, если копия реально создана. Пропускает работу, если
+  /// WebDAV не настроен или с момента последнего бэкапа прошло меньше
+  /// [autoBackupMinInterval].
+  Future<bool> autoBackupIfDue({required String password}) async {
+    final config = _config;
+    if (config == null || !config.isConfigured) return false;
+
+    final last = config.lastBackupAt;
+    if (last != null &&
+        DateTime.now().difference(last) < autoBackupMinInterval) {
+      return false;
+    }
+
+    final error = await backupNow(backupPassword: password);
+    return error == null;
+  }
+
+  /// Включает/выключает автоматическое резервное копирование в конфигурации.
+  Future<void> setAutoBackupEnabled(bool value) async {
+    final config = _config;
+    if (config == null) return;
+    final updated = config.copyWith(autoBackupEnabled: value);
+    await _storage.saveWebDavConfig(updated);
+    _config = updated;
+    notifyListeners();
+  }
+
+  /// Сохраняет пароль шифрования резервных копий (для фонового авто-бэкапа).
+  Future<void> saveBackupPassword(String password) =>
+      _storage.saveWebDavBackupPassword(password);
+
+  /// Читает сохранённый пароль шифрования резервных копий.
+  Future<String?> loadBackupPassword() => _storage.loadWebDavBackupPassword();
+
+  /// Удаляет сохранённый пароль шифрования резервных копий.
+  Future<void> deleteBackupPassword() =>
+      _storage.deleteWebDavBackupPassword();
 
   /// Получает список резервных копий (`.storcard`) из целевой папки.
   ///

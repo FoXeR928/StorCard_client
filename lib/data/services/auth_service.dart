@@ -141,6 +141,27 @@ class AuthService extends ChangeNotifier {
     return future;
   }
 
+  /// Гарантирует актуальность `access_token`.
+  ///
+  /// Если токен истекает в пределах [_refreshLead] (или уже истёк) и есть
+  /// `refresh_token` — обновляет его. Возвращает `true`, если токен актуален
+  /// (или обновление не требуется), и `false`, если обновить не удалось.
+  ///
+  /// Используется фоновым воркером перед синхронизацией.
+  Future<bool> ensureValidToken() async {
+    if (!isLoggedIn) return false;
+    final refresh = _refreshToken;
+    if (refresh == null) return true; // нечего обновлять
+
+    final token = _token;
+    final exp = token == null ? null : _parseTokenExp(token);
+    if (exp == null) return true; // не смогли распарсить — не трогаем
+
+    final remaining = exp.difference(DateTime.now());
+    if (remaining > _refreshLead) return true; // ещё валиден
+    return refreshAccessToken();
+  }
+
   Future<bool> _doRefresh() async {
     final refresh = _refreshToken;
     final url = _serverUrl;
@@ -231,7 +252,14 @@ class AuthService extends ChangeNotifier {
     _refreshTimer?.cancel();
     _refreshTimer = null;
     final p = await SharedPreferences.getInstance();
-    await p.clear(); // Или удалить только ключи авторизации
+    // Удаляем только ключи авторизации, чтобы не терять пользовательские
+    // настройки (тему, яркость, флаг фоновой синхронизации и т.п.).
+    await p.remove(_kServerUrl);
+    await p.remove(_kToken);
+    await p.remove(_kRefresh);
+    await p.remove(_kUsername);
+    await p.remove(_kIsAdmin);
+    await p.setBool(_kOffline, false);
 
     _serverUrl = null;
     _token = null;

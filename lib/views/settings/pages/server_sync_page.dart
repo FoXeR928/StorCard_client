@@ -6,6 +6,7 @@ import '../../../core/widgets/section_header.dart';
 import '../../../data/services/auth_service.dart';
 import '../../../data/services/sync_service.dart';
 import '../widgets/settings_account_section.dart';
+import '../widgets/settings_background_section.dart';
 import '../widgets/settings_sync_section.dart';
 
 class ServerSyncPage extends StatelessWidget {
@@ -25,6 +26,8 @@ class ServerSyncPage extends StatelessWidget {
           SettingsAccountSection(auth: auth),
           const SectionHeader('Синхронизация'),
           SettingsSyncSection(sync: sync, auth: auth),
+          const SectionHeader('Фоновая работа'),
+          const SettingsBackgroundSection(),
           if (auth.isLoggedIn) ...[
             const SizedBox(height: 16),
             Padding(

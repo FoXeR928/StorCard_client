@@ -12,6 +12,7 @@ import 'data/services/card_repository.dart';
 import 'data/services/admin_service.dart';
 import 'data/services/app_info_service.dart';
 import 'data/services/auth_service.dart';
+import 'data/services/background_sync.dart';
 import 'data/services/image_service.dart';
 import 'data/services/recipient_directory.dart';
 import 'data/services/display_settings.dart';
@@ -64,6 +65,12 @@ Future<void> main() async {
 
   final secureStorage = SecureStorageService.instance;
 
+  // Фоновая синхронизация: читаем флаг и восстанавливаем регистрацию
+  // периодической задачи (если она была включена ранее).
+  final backgroundSync = BackgroundSyncSettings();
+  await backgroundSync.load();
+  await backgroundSync.initializeScheduler();
+
   final repo = CardRepository(DatabaseService.instance);
   final webDavBackupService = WebDavBackupService(
     storage: secureStorage,
@@ -91,6 +98,7 @@ Future<void> main() async {
         Provider<ImageService>.value(value: imageService),
         Provider<SecureStorageService>.value(value: secureStorage),
         ChangeNotifierProvider.value(value: webDavBackupService),
+        ChangeNotifierProvider.value(value: backgroundSync),
 
         ChangeNotifierProvider(
           create: (_) => LoginViewModel(auth: auth, admin: adminService),
