@@ -6,7 +6,7 @@ import '../../../core/widgets/section_header.dart';
 import '../../../data/services/theme_settings.dart';
 
 /// UI выбора темы: две независимые оси —
-/// режим яркости (system / light / dark) и акцентный seed-цвет из пресетов.
+/// режим яркости (system/light/dark) и палитра (системная/фиксированная).
 class SettingsThemeSection extends StatelessWidget {
   const SettingsThemeSection({super.key});
 
@@ -25,7 +25,7 @@ class SettingsThemeSection extends StatelessWidget {
             segments: const [
               ButtonSegment(
                 value: ThemeMode.system,
-                label: Text('Авто'),
+                label: Text('Система'),
                 icon: Icon(Icons.brightness_auto),
               ),
               ButtonSegment(
@@ -39,30 +39,29 @@ class SettingsThemeSection extends StatelessWidget {
                 icon: Icon(Icons.dark_mode),
               ),
             ],
-            selected: {settings.themeMode},
-            onSelectionChanged: (s) => settings.setThemeMode(s.first),
+            selected: {settings.brightnessMode},
+            onSelectionChanged: (s) => settings.setBrightnessMode(s.first),
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-          child: Text(
-            _themeModeHint(settings.themeMode),
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: scheme.onSurfaceVariant,
-            ),
-          ),
-        ),
-        const SectionHeader('Акцентный цвет'),
+        const SectionHeader('Цветовая схема'),
         _PaletteGrid(settings: settings),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+          child: Text(
+            settings.paletteMode == PaletteMode.system
+                ? 'Цвета берутся из системной темы (Material You). '
+                      'Если система их не предоставляет — используется '
+                      'первый цвет из набора.'
+                : 'Используется выбранный акцентный цвет. '
+                      'Системные цвета игнорируются.',
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+          ),
+        ),
       ],
     );
   }
-
-  String _themeModeHint(ThemeMode mode) => switch (mode) {
-    ThemeMode.system => 'Автоматически: тема определяется системными настройками.',
-    ThemeMode.light  => 'Всегда светлая тема.',
-    ThemeMode.dark   => 'Всегда тёмная тема.',
-  };
 }
 
 class _PaletteGrid extends StatelessWidget {
@@ -72,18 +71,31 @@ class _PaletteGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final selectedId = settings.paletteMode == PaletteMode.fixed
+        ? settings.paletteId
+        : null;
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Wrap(
         spacing: 12,
         runSpacing: 12,
         children: [
+          _PaletteSwatch(
+            label: 'Авто',
+            icon: Icons.auto_awesome,
+            selected: settings.paletteMode == PaletteMode.system,
+            onTap: () => settings.setPaletteMode(PaletteMode.system),
+          ),
           for (final palette in AppPalettes.all)
             _PaletteSwatch(
               label: palette.label,
               color: palette.seed,
-              selected: settings.paletteId == palette.id,
-              onTap: () => settings.setPaletteId(palette.id),
+              selected: selectedId == palette.id,
+              onTap: () {
+                settings.setPaletteId(palette.id);
+                settings.setPaletteMode(PaletteMode.fixed);
+              },
             ),
         ],
       ),
@@ -94,15 +106,17 @@ class _PaletteGrid extends StatelessWidget {
 class _PaletteSwatch extends StatelessWidget {
   const _PaletteSwatch({
     required this.label,
-    required this.color,
     required this.selected,
     required this.onTap,
+    this.color,
+    this.icon,
   });
 
   final String label;
-  final Color color;
   final bool selected;
   final VoidCallback onTap;
+  final Color? color;
+  final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
@@ -120,16 +134,18 @@ class _PaletteSwatch extends StatelessWidget {
               width: 52,
               height: 52,
               decoration: BoxDecoration(
-                color: color,
+                color: color ?? scheme.surfaceContainerHighest,
                 shape: BoxShape.circle,
                 border: Border.all(
                   color: selected ? scheme.primary : scheme.outlineVariant,
                   width: selected ? 3 : 1,
                 ),
               ),
-              child: selected
-                  ? Icon(Icons.check, color: _onColor(color))
-                  : null,
+              child: icon != null
+                  ? Icon(icon, color: scheme.onSurfaceVariant)
+                  : (selected && color != null
+                        ? Icon(Icons.check, color: _onColor(color!))
+                        : null),
             ),
             const SizedBox(height: 6),
             Text(

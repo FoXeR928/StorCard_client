@@ -9,16 +9,16 @@ class AppPalette {
   final Color seed;
 }
 
-/// Таблица пресетных палитр приложения.
+/// Таблица фиксированных палитр (ось 2 модели темы).
 ///
-/// Используется в [ThemeSettings] для выбора акцентного seed-цвета.
-/// [AppTheme.light] / [AppTheme.dark] строят [ColorScheme.fromSeed] на основе
-/// seed-цвета выбранной палитры.
+/// Первой опцией в UI идёт «Авто» (системная палитра Material You) — это не
+/// элемент этой таблицы, а режим `PaletteMode.system` (см. `ThemeSettings`).
 class AppPalettes {
   const AppPalettes._();
 
   /// Палитра по умолчанию — фирменный зелёный (совпадает с
-  /// seed-цветом `AppTheme`).
+  /// `ThemeSettings.defaultPaletteId` и seed-цветом `AppTheme`).
+  /// Также используется как fallback, когда системная палитра недоступна.
   static const String defaultId = 'green';
 
   static const List<AppPalette> all = [
